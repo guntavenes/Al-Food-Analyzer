@@ -155,7 +155,10 @@ class _AuthPageState extends State<AuthPage> {
       await auth.signInWithOAuth(
         provider,
         redirectTo: 'aifoodanalyzer://login-callback',
-        authScreenLaunchMode: LaunchMode.externalApplication,
+        // Keep iPhone and iPad authentication inside Safari View Controller.
+        authScreenLaunchMode: !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
+            ? LaunchMode.inAppBrowserView
+            : LaunchMode.externalApplication,
       );
     } on AuthException catch (error) {
       if (mounted) {

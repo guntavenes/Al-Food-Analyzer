@@ -19,50 +19,95 @@ class AppDatabase extends _$AppDatabase {
       onUpgrade: (migrator, from, to) async {
         if (from < 1) {
           await migrator.createAll();
+          return;
         }
-        if (from >= 1 && from < 2) {
-          await migrator.addColumn(
-            foodAnalysisRecords,
-            foodAnalysisRecords.sugar,
-          );
-          await migrator.addColumn(
-            foodAnalysisRecords,
-            foodAnalysisRecords.sodium,
-          );
-          await migrator.addColumn(
-            foodAnalysisRecords,
-            foodAnalysisRecords.servingWeightGrams,
-          );
-          await migrator.addColumn(
-            foodAnalysisRecords,
-            foodAnalysisRecords.healthScore,
-          );
-          await migrator.addColumn(
-            foodAnalysisRecords,
-            foodAnalysisRecords.warningsJson,
-          );
-          await migrator.addColumn(
-            foodAnalysisRecords,
-            foodAnalysisRecords.detectedFoodsJson,
-          );
+
+        Future<bool> hasColumn(String name) async {
+          final columns = await customSelect(
+            'PRAGMA table_info(food_analysis_records)',
+          ).get();
+          return columns.any((column) => column.read<String>('name') == name);
         }
-        if (from >= 1 && from < 3) {
-          await migrator.addColumn(
-            foodAnalysisRecords,
-            foodAnalysisRecords.isFavorite,
-          );
+
+        Future<void> addIfMissing(
+          String name,
+          Future<void> Function() add,
+        ) async {
+          if (!await hasColumn(name)) {
+            await add();
+          }
+        }
+
+        if (from < 2) {
+          await addIfMissing('sugar', () async {
+            await migrator.addColumn(
+              foodAnalysisRecords,
+              foodAnalysisRecords.sugar,
+            );
+          });
+          await addIfMissing('sodium', () async {
+            await migrator.addColumn(
+              foodAnalysisRecords,
+              foodAnalysisRecords.sodium,
+            );
+          });
+          await addIfMissing('serving_weight_grams', () async {
+            await migrator.addColumn(
+              foodAnalysisRecords,
+              foodAnalysisRecords.servingWeightGrams,
+            );
+          });
+          await addIfMissing('health_score', () async {
+            await migrator.addColumn(
+              foodAnalysisRecords,
+              foodAnalysisRecords.healthScore,
+            );
+          });
+          await addIfMissing('warnings_json', () async {
+            await migrator.addColumn(
+              foodAnalysisRecords,
+              foodAnalysisRecords.warningsJson,
+            );
+          });
+          await addIfMissing('detected_foods_json', () async {
+            await migrator.addColumn(
+              foodAnalysisRecords,
+              foodAnalysisRecords.detectedFoodsJson,
+            );
+          });
+        }
+        if (from < 3) {
+          await addIfMissing('is_favorite', () async {
+            await migrator.addColumn(
+              foodAnalysisRecords,
+              foodAnalysisRecords.isFavorite,
+            );
+          });
         }
         if (from < 4) {
-          await migrator.addColumn(
-            foodAnalysisRecords,
-            foodAnalysisRecords.remoteId,
+          // SQLite doesn't allow adding a UNIQUE column with ALTER TABLE.
+          // Add the nullable column first, then enforce uniqueness with an
+          // index. The column checks also repair databases left half-migrated
+          // by older app builds without deleting the user's history.
+          await addIfMissing('remote_id', () async {
+            await customStatement(
+              'ALTER TABLE food_analysis_records '
+              'ADD COLUMN remote_id TEXT NULL',
+            );
+          });
+          await customStatement(
+            'CREATE UNIQUE INDEX IF NOT EXISTS '
+            'food_analysis_records_remote_id_unique '
+            'ON food_analysis_records(remote_id)',
           );
         }
         if (from < 5) {
-          await migrator.addColumn(
-            foodAnalysisRecords,
-            foodAnalysisRecords.isConsumed,
-          );
+          await addIfMissing('is_consumed', () async {
+            await migrator.addColumn(
+              foodAnalysisRecords,
+              foodAnalysisRecords.isConsumed,
+            );
+          });
         }
       },
       beforeOpen: (details) async {

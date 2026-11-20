@@ -75,6 +75,14 @@ class _FoodAnalysisResultPageState
     }
   }
 
+  void _leaveResult() {
+    if (widget.arguments.initiallySaved && context.canPop()) {
+      context.pop();
+      return;
+    }
+    context.go(AppRoutes.home);
+  }
+
   Future<void> _markAsConsumed() async {
     if (_isUpdatingConsumption || _isConsumed) return;
     setState(() => _isUpdatingConsumption = true);
@@ -258,9 +266,9 @@ class _FoodAnalysisResultPageState
     final isSaved = widget.arguments.initiallySaved || saveState.value != null;
 
     return PopScope(
-      canPop: false,
+      canPop: widget.arguments.initiallySaved,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) context.go(AppRoutes.home);
+        if (!didPop) _leaveResult();
       },
       child: Scaffold(
         backgroundColor: colors.surface,
@@ -274,7 +282,7 @@ class _FoodAnalysisResultPageState
           leading: Padding(
             padding: const EdgeInsets.only(left: 8),
             child: IconButton.filledTonal(
-              onPressed: () => context.go(AppRoutes.home),
+              onPressed: _leaveResult,
               icon: const Icon(Icons.arrow_back_rounded),
             ),
           ),

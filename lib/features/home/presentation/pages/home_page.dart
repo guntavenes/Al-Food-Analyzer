@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:ai_food_analyzer/core/config/app_config.dart';
 import 'package:ai_food_analyzer/core/localization/locale_providers.dart';
 import 'package:ai_food_analyzer/core/notifications/smart_notification_service.dart';
@@ -59,10 +61,13 @@ class _HomePageState extends ConsumerState<HomePage> {
   Future<void> _openHistory() async {
     if (_isOpeningHistory) return;
     setState(() => _isOpeningHistory = true);
-    await context.push(AppRoutes.history);
-    if (mounted) {
-      setState(() => _isOpeningHistory = false);
-    }
+    unawaited(context.push(AppRoutes.history));
+
+    // Prevent duplicate routes from rapid taps, but don't keep this state
+    // tied to the lifetime of the pushed route. A nested route may navigate
+    // home directly instead of completing the original push future.
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    if (mounted) setState(() => _isOpeningHistory = false);
   }
 
   Future<void> _confirmSignOut() async {
@@ -562,18 +567,13 @@ class _HomePageState extends ConsumerState<HomePage> {
                     ),
                     const SizedBox(width: 6),
                     IconButton.filledTonal(
-                      onPressed: _isOpeningHistory ? null : _openHistory,
+                      onPressed: _openHistory,
                       tooltip: l10n.historyTitle,
                       style: TextButton.styleFrom(
                         backgroundColor: colors.surface.withValues(alpha: 0.78),
                         foregroundColor: colors.onSurface,
                       ),
-                      icon: _isOpeningHistory
-                          ? const SizedBox.square(
-                              dimension: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.history_rounded, size: 20),
+                      icon: const Icon(Icons.history_rounded, size: 20),
                     ),
                     const SizedBox(width: 6),
                     IconButton.filledTonal(
